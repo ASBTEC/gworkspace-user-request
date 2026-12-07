@@ -1,0 +1,90 @@
+services:
+  # Runs lint + format-check + test, exactly like CI. `make docker-ci`.
+  ci:
+    build: .
+    volumes:
+      - .:/app
+      - /app/node_modules
+    command: sh -c "npm run lint && npm run format:check && npm test"
+
+  test:
+    build: .
+    volumes:
+      - .:/app
+      - /app/node_modules
+    command: npm test
+
+  lint:
+    build: .
+    volumes:
+      - .:/app
+      - /app/node_modules
+    command: npm run lint
+
+  format:
+    build: .
+    volumes:
+      - .:/app
+      - /app/node_modules
+    command: npm run format
+
+  # --- Deployment services -------------------------------------------
+  # These need your clasp login (secrets/.clasprc.json, from `make login`)
+  # and your real .clasp.json (copied from .clasp.json.example). HOME is
+  # pointed at secrets/ so clasp finds .clasprc.json there instead of the
+  # host user's home directory.
+  push:
+    build: .
+    environment:
+      - HOME=/app/secrets
+    volumes:
+      - .:/app
+      - /app/node_modules
+    command: npx clasp push
+
+  deploy:
+    build: .
+    environment:
+      - HOME=/app/secrets
+    volumes:
+      - .:/app
+      - /app/node_modules
+    command: sh -c "npx clasp push && npx clasp deploy"
+
+  push-secrets:
+    build: .
+    environment:
+      - HOME=/app/secrets
+    volumes:
+      - .:/app
+      - /app/node_modules
+    command: npm run push-secrets
+
+  # Interactive shell in the same tooling image, for poking at `clasp`
+  # directly (`clasp run <fn>`, `clasp logs`, `clasp open`, etc.) instead of
+  # going through a fixed Makefile target. `make docker-shell`.
+  # `clasp login` won't be able to open a browser from inside the
+  # container - use `npx clasp login --no-localhost` and follow the printed
+  # URL, or just `make login` on the host first so secrets/.clasprc.json
+  # already exists before you shell in.
+  shell:
+    build: .
+    environment:
+      - HOME=/app/secrets
+    volumes:
+      - .:/app
+      - /app/node_modules
+    stdin_open: true
+    tty: true
+    entrypoint: bash
+
+  # `make verify-service-account [DOMAIN=asbtec.cat]`. Uses `entrypoint`
+  # (not `command`) so a trailing domain argument from
+  # `docker compose run --rm verify-service-account asbtec.cat` is appended
+  # rather than replacing the whole command.
+  verify-service-account:
+    build: .
+    volumes:
+      - .:/app
+      - /app/node_modules
+    entrypoint: [node, scripts/verify-service-account.js]

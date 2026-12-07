@@ -1,0 +1,77 @@
+name: Deploy provisioning-directory-api
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'functions/provisioning-directory-api/**'
+      - '.github/workflows/deploy-directory-function.yml'
+  pull_request:
+    branches: [master]
+    paths:
+      - 'functions/provisioning-directory-api/**'
+
+# Keeps this pipeline entirely separate from the Apps Script one
+# (.github/workflows/ci-cd.yml) - different toolchain (gcloud, not clasp),
+# different trigger identity, and it should never redeploy on an
+# Apps-Script-only commit or vice versa.
+
+defaults:
+  run:
+    working-directory: functions/provisioning-directory-api
+
+jobs:
+  ci:
+    name: Lint and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: functions/provisioning-directory-api/package-lock.json
+
+      - run: npm ci
+
+      - run: npm run lint
+
+      - run: npm test
+
+  deploy:
+    name: Deploy to Cloud Functions
+    needs: ci
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # required for Workload Identity Federation - no JSON key involved
+    steps:
+      - uses: actions/checkout@v4
+
+      # Authenticates as a dedicated, deploy-only service account via WIF -
+      # no long-lived key anywhere. This account should hold ONLY
+      # roles/cloudfunctions.developer (or roles/run.developer) and
+      # roles/iam.serviceAccountUser on the RUNTIME service account below -
+      # it must never itself hold the Workspace admin role. See
+      # secrets/README.md for the one-time GCP setup (WIF pool/provider +
+      # this deployer service account).
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ secrets.GCP_DEPLOYER_SERVICE_ACCOUNT }}
+
+      - uses: google-github-actions/setup-gcloud@v2
+
+      - name: Deploy
+        run: |
+          gcloud functions deploy provisioning-directory-api \
+            --gen2 \
+            --runtime=nodejs20 \
+            --region="${{ secrets.GCP_FUNCTION_REGION || 'europe-west1' }}" \
+            --trigger-http \
+            --no-allow-unauthenticated \
+            --entry-point=provisioningDirectoryApi \
+            --service-account="${{ secrets.GCP_RUNTIME_SERVICE_ACCOUNT }}" \
+            --project="${{ secrets.GCP_PROJECT_ID }}"

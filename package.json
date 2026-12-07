@@ -1,0 +1,30 @@
+{
+  "name": "gworkspace-user-request",
+  "version": "1.0.0",
+  "description": "Self-service Google Workspace account request/approval/provisioning system (Google Apps Script).",
+  "private": true,
+  "license": "GPL-3.0",
+  "scripts": {
+    "lint": "eslint \"src/**/*.js\" \"test/**/*.js\" \"scripts/**/*.js\"",
+    "lint:fix": "eslint \"src/**/*.js\" \"test/**/*.js\" \"scripts/**/*.js\" --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
+    "login": "clasp login",
+    "push": "clasp push",
+    "deploy": "clasp push && clasp deploy",
+    "push-secrets": "node scripts/push-secrets.js",
+    "verify-service-account": "node scripts/verify-service-account.js"
+  },
+  "devDependencies": {
+    "@google/clasp": "^2.4.2",
+    "eslint": "^8.57.0",
+    "eslint-config-prettier": "^9.1.0",
+    "eslint-plugin-jest": "^28.6.0",
+    "google-auth-library": "^9.14.1",
+    "jest": "^29.7.0",
+    "prettier": "^3.3.3"
+  }
+}

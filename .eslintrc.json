@@ -1,0 +1,46 @@
+{
+  "root": true,
+  "env": {
+    "es2019": true,
+    "node": true
+  },
+  "extends": ["eslint:recommended", "prettier"],
+  "parserOptions": {
+    "ecmaVersion": 2019,
+    "sourceType": "script"
+  },
+  "globals": {
+    "SpreadsheetApp": "readonly",
+    "GmailApp": "readonly",
+    "PropertiesService": "readonly",
+    "Utilities": "readonly",
+    "Session": "readonly",
+    "HtmlService": "readonly",
+    "ContentService": "readonly",
+    "ScriptApp": "readonly",
+    "DriveApp": "readonly",
+    "FormApp": "readonly",
+    "UrlFetchApp": "readonly",
+    "Logger": "readonly",
+    "Config": "readonly",
+    "Security": "readonly",
+    "EmailAddress": "readonly",
+    "DirectoryClient": "readonly",
+    "Groups": "readonly",
+    "Sheet": "readonly",
+    "RequestState": "readonly",
+    "Notifications": "readonly",
+    "Approvals": "readonly",
+    "Provisioning": "readonly"
+  },
+  "rules": {
+    "no-unused-vars": ["warn", { "argsIgnorePattern": "^_" }]
+  },
+  "overrides": [
+    {
+      "files": ["test/**/*.js"],
+      "env": { "jest": true },
+      "extends": ["plugin:jest/recommended"]
+    }
+  ]
+}
